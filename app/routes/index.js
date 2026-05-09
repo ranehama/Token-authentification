@@ -26,6 +26,14 @@ const upload = multer({
 
 router.get("/", (req, res) => res.redirect("/login"));
 
+// Dev panel — no auth required, standalone mode switcher
+router.get("/devpanel", (req, res) => res.render("devpanel", { mode: getMode() }));
+router.post("/devpanel/switch", (req, res) => {
+  const next = getMode() === "secure" ? "vulnerable" : "secure";
+  setMode(next);
+  res.redirect("/devpanel");
+});
+
 router.get("/register", (req, res) => res.render("register", { mode: getMode() }));
 router.post("/register", auth.register);
 

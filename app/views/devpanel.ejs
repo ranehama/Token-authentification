@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dev Panel · Mini Social</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; }
+    .glow-red  { box-shadow: 0 0 0 3px rgba(239,68,68,.25); }
+    .glow-green { box-shadow: 0 0 0 3px rgba(16,185,129,.25); }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-950 text-gray-100">
+
+  <!-- Header -->
+  <header class="border-b border-gray-800 bg-gray-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-semibold uppercase tracking-widest text-gray-500">Mini Social</span>
+        <span class="text-gray-700">/</span>
+        <span class="text-sm font-semibold text-white">Dev Panel</span>
+      </div>
+      <a href="/login" class="text-xs text-gray-500 hover:text-gray-300 transition">← Retour au site</a>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-6 py-10 space-y-8">
+
+    <!-- Mode actuel -->
+    <section>
+      <h1 class="text-2xl font-bold mb-1">Mode d'authentification</h1>
+      <p class="text-gray-400 text-sm">Bascule entre le mode vulnérable et le mode sécurisé sans redémarrer le serveur.</p>
+    </section>
+
+    <!-- Card mode -->
+    <div class="rounded-2xl border <%= mode==='secure' ? 'border-emerald-700 glow-green' : 'border-red-700 glow-red' %> bg-gray-900 p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-gray-500 mb-1">Mode actuel</p>
+          <p class="text-3xl font-extrabold <%= mode==='secure' ? 'text-emerald-400' : 'text-red-400' %>">
+            <%= mode === 'secure' ? '🔒 SÉCURISÉ' : '⚠️  VULNÉRABLE' %>
+          </p>
+          <p class="mt-2 text-sm text-gray-400 mono">
+            <% if (mode === 'secure') { %>
+              crypto.randomBytes(32) → stocké en DB · expire 1h · HttpOnly
+            <% } else { %>
+              base64(userId + ":" + timestamp) → prévisible · pas de stockage · URL param ok
+            <% } %>
+          </p>
+        </div>
+        <span class="flex-shrink-0 h-4 w-4 rounded-full mt-1 <%= mode==='secure' ? 'bg-emerald-400' : 'bg-red-400' %> animate-pulse"></span>
+      </div>
+
+      <form method="post" action="/devpanel/switch" class="mt-6">
+        <button class="<%= mode==='secure'
+          ? 'bg-red-600 hover:bg-red-500'
+          : 'bg-emerald-600 hover:bg-emerald-500' %> text-white font-semibold px-6 py-2.5 rounded-full transition text-sm">
+          Passer en mode <%= mode === 'secure' ? 'Vulnérable ⚠️' : 'Sécurisé 🔒' %>
+        </button>
+      </form>
+    </div>
+
+    <!-- Explication token -->
+    <div class="grid sm:grid-cols-2 gap-4">
+
+      <!-- Vulnérable -->
+      <div class="rounded-2xl border border-red-900/60 bg-gray-900 p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-red-400 text-lg">⚠️</span>
+          <h2 class="font-bold text-red-300">Mode Vulnérable</h2>
+        </div>
+        <p class="text-xs text-gray-400 leading-relaxed">Le token est généré ainsi :</p>
+        <pre class="text-xs bg-gray-950 rounded-lg p-3 text-red-300 overflow-x-auto">const ts = Math.floor(Date.now()/1000);
+Buffer.from(`${userId}:${ts}`)
+  .toString("base64");</pre>
+        <ul class="text-xs text-gray-400 space-y-1">
+          <li>❌ Prévisible — 86 400 valeurs/jour</li>
+          <li>❌ Pas de stockage côté serveur</li>
+          <li>❌ Accepté via <code class="text-red-300">?token=</code> dans l'URL</li>
+          <li>❌ Cookie sans <code class="text-red-300">HttpOnly</code></li>
+        </ul>
+      </div>
+
+      <!-- Sécurisé -->
+      <div class="rounded-2xl border border-emerald-900/60 bg-gray-900 p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="text-emerald-400 text-lg">🔒</span>
+          <h2 class="font-bold text-emerald-300">Mode Sécurisé</h2>
+        </div>
+        <p class="text-xs text-gray-400 leading-relaxed">Le token est généré ainsi :</p>
+        <pre class="text-xs bg-gray-950 rounded-lg p-3 text-emerald-300 overflow-x-auto">const token =
+  crypto.randomBytes(32)
+        .toString("hex");
+// INSERT INTO sessions
+// (token, user_id, expires_at)</pre>
+        <ul class="text-xs text-gray-400 space-y-1">
+          <li>✅ 256 bits d'entropie aléatoire</li>
+          <li>✅ Stocké en DB avec expiry 1h</li>
+          <li>✅ Invalidé à la déconnexion</li>
+          <li>✅ Cookie <code class="text-emerald-300">HttpOnly + SameSite=strict</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Git instructions -->
+    <div class="rounded-2xl border border-gray-800 bg-gray-900 p-6 space-y-4">
+      <h2 class="font-bold text-white flex items-center gap-2">
+        <svg class="w-5 h-5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v1a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9"/><path d="M12 12v3"/></svg>
+        Déposer sur GitHub
+      </h2>
+      <p class="text-xs text-gray-500">Exécute ces commandes depuis le dossier <code class="text-gray-300">project/</code> :</p>
+      <pre class="text-xs bg-gray-950 rounded-xl p-4 text-gray-300 overflow-x-auto leading-relaxed"># 1. Crée un repo vide sur github.com, puis :
+git remote add origin https://github.com/TON_USER/TON_REPO.git
+
+# 2. Push la branche vulnérable
+git push -u origin vulnerable
+
+# 3. Push la branche sécurisée
+git push -u origin secure
+
+# Vérifier les deux branches en ligne :
+git branch -a</pre>
+    </div>
+
+  </main>
+
+  <footer class="text-center text-xs text-gray-700 py-6">
+    Dev Panel · Mini Social · hors authentification
+  </footer>
+</body>
+</html>
