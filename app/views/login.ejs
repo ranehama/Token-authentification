@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Sign in · Mini Social</title>
+  <%- include('layout') %>
+</head>
+<body class="min-h-screen">
+  <main class="min-h-screen grid place-items-center px-4 py-6">
+    <div class="w-full max-w-sm space-y-3">
+      <div class="bg-white border border-gray-200 rounded-2xl px-8 py-6">
+        <h1 class="text-center text-3xl font-semibold mb-6" style="font-family:'Pacifico',cursive,system-ui">Mini Social</h1>
+        <form method="post" action="/login" class="space-y-2.5">
+          <input name="username" required placeholder="Username"
+            class="w-full bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:bg-white focus:border-gray-400 outline-none transition" />
+          <input name="password" type="password" required placeholder="Password"
+            class="w-full bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:bg-white focus:border-gray-400 outline-none transition" />
+          <button class="w-full rounded-md bg-blue-500 hover:bg-blue-600 active:scale-[.99] text-white text-sm font-semibold py-2 transition mt-2">
+            Log in
+          </button>
+        </form>
+        <p class="mt-6 text-center text-xs text-gray-500">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full <%= mode==='secure'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700' %>">
+            <span class="h-1.5 w-1.5 rounded-full <%= mode==='secure'?'bg-emerald-500':'bg-rose-500' %>"></span>
+            <%= mode.toUpperCase() %> MODE
+          </span>
+        </p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl px-8 py-4 text-center text-sm">
+        Don't have an account? <a href="/register" class="text-blue-500 font-semibold hover:underline">Sign up</a>
+      </div>
+      <p class="text-center text-xs text-gray-400">
+        <a href="/admin" class="hover:text-gray-600">Admin panel</a>
+      </p>
+    </div>
+  </main>
+</body>
+</html>

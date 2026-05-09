@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Admin · Mini Social</title>
+  <%- include('layout') %>
+</head>
+<body class="min-h-screen">
+  <nav class="sticky top-0 z-30 bg-white border-b border-gray-200">
+    <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+      <a href="/dashboard" class="flex items-center gap-2 font-semibold">
+        <span class="h-8 w-8 rounded-lg bg-gradient-to-tr avatar-grad-fallback grid place-items-center text-white font-bold">m</span>
+        <span class="text-lg" style="font-family:'Pacifico',cursive,system-ui">Mini Social</span>
+      </a>
+      <a href="/dashboard" class="text-sm text-gray-600 hover:text-black">← Feed</a>
+    </div>
+  </nav>
+
+  <main class="max-w-2xl mx-auto px-4 py-6 space-y-6">
+    <header>
+      <h1 class="text-2xl font-semibold">Auth mode</h1>
+      <p class="mt-1 text-sm text-gray-500">Toggle between vulnerable and secure token modes.</p>
+    </header>
+
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-wide text-gray-500">Current mode</p>
+          <p class="mt-1 text-xl font-semibold <%= mode==='secure'?'text-emerald-700':'text-rose-700' %>"><%= mode.toUpperCase() %></p>
+        </div>
+        <span class="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full <%= mode==='secure'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700' %>">
+          <span class="h-1.5 w-1.5 rounded-full <%= mode==='secure'?'bg-emerald-500':'bg-rose-500' %>"></span>
+          <%= mode==='secure' ? 'Random 256-bit tokens' : 'Predictable base64 tokens' %>
+        </span>
+      </div>
+      <form method="post" action="/admin/mode" class="mt-6">
+        <button class="rounded-full bg-black hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2 transition">
+          Switch to <%= mode==='secure' ? 'Vulnerable' : 'Secure' %> mode
+        </button>
+      </form>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-3">
+      <a href="/debug/token" class="bg-white rounded-2xl border border-gray-200 p-4 hover:border-gray-300 transition">
+        <p class="text-sm font-semibold">/debug/token</p>
+        <p class="text-xs text-gray-500 mt-1">Inspect current session token</p>
+      </a>
+      <a href="/attack/simulate?user_id=1" class="bg-white rounded-2xl border border-gray-200 p-4 hover:border-gray-300 transition">
+        <p class="text-sm font-semibold">/attack/simulate</p>
+        <p class="text-xs text-gray-500 mt-1">Run brute-force demo</p>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Create account · Mini Social</title>
+  <%- include('layout') %>
+</head>
+<body class="min-h-screen">
+  <main class="min-h-screen grid place-items-center px-4 py-6">
+    <div class="w-full max-w-sm space-y-3">
+      <div class="bg-white border border-gray-200 rounded-2xl px-8 py-6">
+        <h1 class="text-center text-3xl font-semibold mb-2" style="font-family:'Pacifico',cursive,system-ui">Mini Social</h1>
+        <p class="text-center text-sm text-gray-500 mb-6">Sign up to see posts from your friends.</p>
+        <form method="post" action="/register" class="space-y-2.5">
+          <input name="username" required placeholder="Username"
+            class="w-full bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:bg-white focus:border-gray-400 outline-none transition" />
+          <input name="password" type="password" required placeholder="Password"
+            class="w-full bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5 text-sm focus:bg-white focus:border-gray-400 outline-none transition" />
+          <button class="w-full rounded-md bg-blue-500 hover:bg-blue-600 active:scale-[.99] text-white text-sm font-semibold py-2 transition mt-2">
+            Sign up
+          </button>
+        </form>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-2xl px-8 py-4 text-center text-sm">
+        Have an account? <a href="/login" class="text-blue-500 font-semibold hover:underline">Log in</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

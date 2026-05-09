@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Feed · Mini Social</title>
+  <%- include('layout') %>
+</head>
+<body class="min-h-screen">
+  <% const active='home' %>
+  <%- include('partials/shell') %>
+
+  <div class="max-w-[1600px] mx-auto px-8 pt-6 pb-10 grid grid-cols-12 gap-7">
+    <%- include('partials/sidebar') %>
+
+    <main class="col-span-12 md:col-span-8 lg:col-span-6 space-y-5">
+
+      <!-- Stories rail -->
+      <div class="card p-4">
+        <div class="flex gap-4 overflow-x-auto">
+          <!-- Add story -->
+          <form method="post" action="/stories" enctype="multipart/form-data" class="shrink-0 flex flex-col items-center gap-1.5">
+            <label class="cursor-pointer">
+              <div class="h-16 w-16 rounded-full bg-brand-50 border-2 border-dashed border-brand-300 grid place-items-center text-brand-600 text-2xl hover:bg-brand-100 transition">+</div>
+              <input type="file" name="media" accept="image/*,video/*" class="hidden" onchange="this.form.submit()" />
+            </label>
+            <span class="text-xs text-brand-800">Your story</span>
+          </form>
+          <% stories.forEach(s => { %>
+            <a href="<%= s.media_url %>" target="_blank" class="shrink-0 flex flex-col items-center gap-1.5">
+              <div class="p-[2px] rounded-full avatar-grad">
+                <div class="h-16 w-16 rounded-full bg-white p-[2px] overflow-hidden">
+                  <% if (s.media_type==='image') { %>
+                    <img src="<%= s.media_url %>" class="h-full w-full rounded-full object-cover" />
+                  <% } else { %>
+                    <video src="<%= s.media_url %>" class="h-full w-full rounded-full object-cover" muted></video>
+                  <% } %>
+                </div>
+              </div>
+              <span class="text-xs text-brand-800 truncate max-w-[70px]"><%= s.username %></span>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- Quick post composer with media -->
+      <div class="card p-4">
+        <form method="post" action="/posts" enctype="multipart/form-data" class="space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="h-11 w-11 shrink-0 rounded-full avatar-grad grid place-items-center text-white font-semibold">
+              <%= user.username.charAt(0).toUpperCase() %>
+            </div>
+            <textarea name="content" rows="2" placeholder="What's on your mind, <%= user.username %>?"
+              class="flex-1 resize-none rounded-xl bg-brand-50 border border-transparent px-4 py-2.5 text-base focus:bg-white focus:border-brand-200 outline-none"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-3 pl-14">
+            <label class="inline-flex items-center gap-2 text-sm text-brand-700 cursor-pointer hover:text-brand-900">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span>Photo / Video</span>
+              <input type="file" name="media" accept="image/*,video/*" class="hidden" />
+            </label>
+            <button class="rounded-full bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-2 transition">Post</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Feed -->
+      <% if (!posts.length) { %>
+        <div class="card p-10 text-center text-brand-700/70">No posts yet. Share something to get started!</div>
+      <% } %>
+      <% posts.forEach(p => { %>
+        <article class="post card overflow-hidden">
+          <header class="flex items-center gap-3 px-5 py-3">
+            <div class="h-11 w-11 rounded-full avatar-grad grid place-items-center text-white font-semibold">
+              <%= p.username.charAt(0).toUpperCase() %>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-base font-semibold">@<%= p.username %></p>
+              <p class="text-xs text-brand-700/60"><%= new Date(p.created_at).toLocaleString() %></p>
+            </div>
+          </header>
+          <% if (p.content) { %>
+            <div class="px-5 pb-3 text-[16px] leading-relaxed whitespace-pre-wrap"><%= p.content %></div>
+          <% } %>
+          <% if (p.media_url) { %>
+            <div class="bg-black/5">
+              <% if (p.media_type==='image') { %>
+                <img src="<%= p.media_url %>" class="w-full max-h-[600px] object-contain" />
+              <% } else if (p.media_type==='video') { %>
+                <video src="<%= p.media_url %>" controls class="w-full max-h-[600px]"></video>
+              <% } %>
+            </div>
+          <% } %>
+          <footer class="flex items-center gap-2 px-3 py-2 border-t border-brand-100 text-sm text-brand-800">
+            <form method="post" action="/posts/<%= p.id %>/like">
+              <button class="icon-btn flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-brand-50 <%= p.liked ? 'text-red-600' : '' %>">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="<%= p.liked?'currentColor':'none' %>" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l8.84 8.84 8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span><%= p.likes_count %></span>
+              </button>
+            </form>
+            <button type="button" onclick="document.getElementById('c-<%= p.id %>').classList.toggle('hidden')" class="icon-btn flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-brand-50">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span><%= p.comments_count %></span>
+            </button>
+            <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/dashboard#post-<%= p.id %>'); this.querySelector('span').textContent='Copied!'" class="icon-btn flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-brand-50 ml-auto">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+              <span>Share</span>
+            </button>
+          </footer>
+
+          <!-- Comments -->
+          <div id="c-<%= p.id %>" class="<%= p.comments.length ? '' : 'hidden' %> px-5 pb-4 pt-1 border-t border-brand-100 bg-brand-50/40">
+            <% p.comments.forEach(c => { %>
+              <div class="flex gap-2.5 py-2">
+                <div class="h-8 w-8 shrink-0 rounded-full avatar-grad grid place-items-center text-white text-xs font-semibold"><%= c.username.charAt(0).toUpperCase() %></div>
+                <div class="flex-1 min-w-0">
+                  <div class="bg-white rounded-2xl px-3 py-1.5 inline-block max-w-full">
+                    <p class="text-xs font-semibold text-brand-800">@<%= c.username %></p>
+                    <p class="text-sm whitespace-pre-wrap break-words"><%= c.content %></p>
+                  </div>
+                  <p class="text-[10px] text-brand-700/50 mt-0.5"><%= new Date(c.created_at).toLocaleString() %></p>
+                </div>
+              </div>
+            <% }) %>
+            <form method="post" action="/posts/<%= p.id %>/comment" class="flex gap-2 mt-2">
+              <input name="content" required placeholder="Write a comment…" class="flex-1 bg-white border border-brand-100 rounded-full px-4 py-1.5 text-sm focus:border-brand-300 outline-none" />
+              <button class="text-sm font-semibold text-brand-600 hover:text-brand-800 px-3">Send</button>
+            </form>
+          </div>
+        </article>
+      <% }) %>
+    </main>
+
+    <!-- Right rail -->
+    <aside class="hidden lg:block lg:col-span-3">
+      <div class="sticky top-20 space-y-4">
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-semibold text-brand-800">Suggested</h3>
+            <a href="/friends" class="text-xs text-brand-600 hover:underline">See all</a>
+          </div>
+          <ul class="space-y-3">
+            <% users.slice(0,6).forEach(u=>{ %>
+              <li class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-full avatar-grad grid place-items-center text-white text-sm font-semibold"><%= u.username.charAt(0).toUpperCase() %></div>
+                <span class="text-sm flex-1 truncate font-medium">@<%= u.username %></span>
+                <form method="post" action="/friends">
+                  <input type="hidden" name="friend_id" value="<%= u.id %>">
+                  <button class="text-xs font-semibold text-brand-600 hover:text-brand-800">Follow</button>
+                </form>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+        <div class="card p-4">
+          <h3 class="text-base font-semibold text-brand-800 mb-2">Trending</h3>
+          <ul class="text-sm text-brand-700/80 space-y-1.5">
+            <li>#welcome</li><li>#minisocial</li><li>#blue</li><li>#feed</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

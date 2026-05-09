@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Notifications · Mini Social</title>
+  <%- include('layout') %>
+</head>
+<body class="min-h-screen">
+  <% const active='notifications' %>
+  <%- include('partials/shell') %>
+
+  <div class="max-w-[1400px] mx-auto px-4 pt-4 pb-6 grid grid-cols-1 md:grid-cols-12 gap-5">
+    <%- include('partials/sidebar') %>
+    <main class="md:col-span-9">
+      <div class="card divide-y divide-gray-100">
+        <% if (!notifications.length) { %>
+          <div class="p-8 text-center text-sm text-gray-500">No notifications yet.</div>
+        <% } %>
+        <% notifications.forEach(n => { %>
+          <div class="p-4 flex items-center gap-3">
+            <div class="h-10 w-10 rounded-full avatar-grad grid place-items-center text-white font-semibold"><%= n.from.charAt(0).toUpperCase() %></div>
+            <div class="flex-1">
+              <p class="text-sm"><span class="font-semibold">@<%= n.from %></span> <%= n.text %></p>
+              <p class="text-xs text-gray-500"><%= new Date(n.created_at).toLocaleString() %></p>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </main>
+  </div>
+  
+</body>
+</html>
