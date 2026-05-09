@@ -129,7 +129,7 @@ exports.requireAuth = async (req, res, next) => {
   if (getMode() === "vulnerable") {
     const parsed = parseVulnerableToken(token);
     if (!parsed) return res.redirect("/login");
-    const [rows] = await getPool().query("SELECT id, username FROM users WHERE id = ?", [
+    const [rows] = await getPool().query("SELECT id, username, is_admin FROM users WHERE id = ?", [
       parsed.userId,
     ]);
     if (!rows[0]) return res.redirect("/login");
@@ -140,7 +140,7 @@ exports.requireAuth = async (req, res, next) => {
 
   // secure mode: DB lookup + expiry check
   const [rows] = await getPool().query(
-    `SELECT u.id, u.username FROM sessions s
+    `SELECT u.id, u.username, u.is_admin FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.expires_at > NOW()`,
     [token]

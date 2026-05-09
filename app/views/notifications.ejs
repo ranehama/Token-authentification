@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <title>Notifications · Mini Social</title>
+  <title>Notifications · Connecta</title>
   <%- include('layout') %>
 </head>
 <body class="min-h-screen">
@@ -10,23 +10,66 @@
 
   <div class="max-w-[1400px] mx-auto px-4 pt-4 pb-6 grid grid-cols-1 md:grid-cols-12 gap-5">
     <%- include('partials/sidebar') %>
-    <main class="md:col-span-9">
-      <div class="card divide-y divide-gray-100">
+    <main class="md:col-span-9 space-y-3">
+
+      <div class="card p-5 flex items-center justify-between">
+        <h1 class="text-xl font-bold text-brand-800">Notifications</h1>
+        <span class="text-xs text-brand-700/60"><%= notifications.length %> au total</span>
+      </div>
+
+      <div class="card divide-y divide-brand-50">
         <% if (!notifications.length) { %>
-          <div class="p-8 text-center text-sm text-gray-500">No notifications yet.</div>
+          <div class="p-12 text-center">
+            <svg class="w-12 h-12 mx-auto text-brand-200 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 3h16zM10 21a2 2 0 0 0 4 0"/></svg>
+            <p class="text-sm text-brand-700/50 font-medium">Aucune notification pour l'instant.</p>
+            <p class="text-xs text-brand-700/40 mt-1">Quand quelqu'un like ou commente un post, tu seras notifié ici.</p>
+          </div>
         <% } %>
         <% notifications.forEach(n => { %>
-          <div class="p-4 flex items-center gap-3">
-            <div class="h-10 w-10 rounded-full avatar-grad grid place-items-center text-white font-semibold"><%= n.from.charAt(0).toUpperCase() %></div>
-            <div class="flex-1">
-              <p class="text-sm"><span class="font-semibold">@<%= n.from %></span> <%= n.text %></p>
-              <p class="text-xs text-gray-500"><%= new Date(n.created_at).toLocaleString() %></p>
+          <div class="p-4 flex items-start gap-3 hover:bg-brand-50/50 transition">
+            <!-- Avatar -->
+            <div class="h-11 w-11 rounded-full avatar-grad grid place-items-center text-white font-bold text-base flex-shrink-0">
+              <%= n.from.charAt(0).toUpperCase() %>
+            </div>
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <p class="text-sm leading-snug">
+                <span class="font-semibold text-brand-800">@<%= n.from %></span>
+                <% if (n.type === 'like') { %>
+                  <span class="text-brand-700"> a aimé votre post</span>
+                  <% if (n.postContent) { %>
+                    <span class="text-brand-700/60"> · "<%= n.postContent.substring(0, 50) %><%= n.postContent.length > 50 ? '…' : '' %>"</span>
+                  <% } %>
+                <% } else if (n.type === 'comment') { %>
+                  <span class="text-brand-700"> a commenté votre post</span>
+                  <% if (n.postContent) { %>
+                    <span class="text-brand-700/60"> · "<%= n.postContent.substring(0, 50) %><%= n.postContent.length > 50 ? '…' : '' %>"</span>
+                  <% } %>
+                <% } else if (n.type === 'friend') { %>
+                  <span class="text-brand-700"> vous a ajouté comme ami</span>
+                <% } else if (n.type === 'message') { %>
+                  <span class="text-brand-700"> vous a envoyé un message</span>
+                <% } %>
+              </p>
+              <p class="text-xs text-brand-700/50 mt-0.5"><%= new Date(n.created_at).toLocaleString('fr-FR') %></p>
+            </div>
+            <!-- Icon badge -->
+            <div class="flex-shrink-0 mt-1">
+              <% if (n.type === 'like') { %>
+                <span class="text-lg">❤️</span>
+              <% } else if (n.type === 'comment') { %>
+                <span class="text-lg">💬</span>
+              <% } else if (n.type === 'friend') { %>
+                <span class="text-lg">🤝</span>
+              <% } else if (n.type === 'message') { %>
+                <span class="text-lg">✉️</span>
+              <% } %>
             </div>
           </div>
         <% }) %>
       </div>
+
     </main>
   </div>
-  
 </body>
 </html>

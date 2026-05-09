@@ -2,13 +2,13 @@
 <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-brand-100">
   <div class="max-w-[1600px] mx-auto px-8 h-16 flex items-center justify-between gap-6">
     <a href="/dashboard" class="flex items-center gap-2.5 font-semibold">
-      <img src="/logo.png" alt="Mini Social Logo" class="h-10 w-10 object-contain" />
-      <span class="text-2xl text-brand-700" style="font-family:'Pacifico',cursive,system-ui">Mini Social</span>
+      <img src="/logo.png" alt="Connecta Logo" class="h-10 w-10 object-contain" />
+      <span class="text-2xl text-brand-700" style="font-family:'Pacifico',cursive,system-ui">Connecta</span>
     </a>
     <form action="/search" method="get" class="flex-1 max-w-xl">
       <div class="relative">
         <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-700/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input name="q" value="<%= typeof q !== 'undefined' ? q : '' %>" type="search" placeholder="Search people, posts…"
+        <input name="q" value="<%= typeof q !== 'undefined' ? q : '' %>" type="search" placeholder="Rechercher des personnes, posts…"
           class="w-full bg-brand-50 border border-transparent rounded-full pl-11 pr-5 py-2.5 text-base focus:bg-white focus:border-brand-200 outline-none transition" />
       </div>
     </form>

@@ -1,54 +1,125 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <title>Admin · Mini Social</title>
+  <title>Admin · Connecta</title>
   <%- include('layout') %>
+  <style>
+    .badge-admin { background:#fef3c7; color:#92400e; border:1px solid #fde68a; }
+    .badge-user  { background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+  </style>
 </head>
-<body class="min-h-screen">
-  <nav class="sticky top-0 z-30 bg-white border-b border-gray-200">
-    <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
-      <a href="/dashboard" class="flex items-center gap-2 font-semibold">
-        <span class="h-8 w-8 rounded-lg bg-gradient-to-tr avatar-grad-fallback grid place-items-center text-white font-bold">m</span>
-        <span class="text-lg" style="font-family:'Pacifico',cursive,system-ui">Mini Social</span>
-      </a>
-      <a href="/dashboard" class="text-sm text-gray-600 hover:text-black">← Feed</a>
+<body class="min-h-screen" style="background:#f1f5fb">
+
+  <!-- Navbar admin -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/logo.png" alt="Connecta" class="h-8 w-8 object-contain">
+        <span class="text-lg font-bold text-brand-700" style="font-family:'Pacifico',cursive">Connecta</span>
+        <span class="text-gray-300 mx-1">|</span>
+        <span class="text-sm font-semibold text-gray-600">Panneau Admin</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="text-xs text-gray-500">connecté : <strong>@<%= user.username %></strong></span>
+        <a href="/dashboard" class="text-xs text-brand-600 hover:text-brand-800 font-medium">← Retour au site</a>
+      </div>
     </div>
   </nav>
 
-  <main class="max-w-2xl mx-auto px-4 py-6 space-y-6">
-    <header>
-      <h1 class="text-2xl font-semibold">Auth mode</h1>
-      <p class="mt-1 text-sm text-gray-500">Toggle between vulnerable and secure token modes.</p>
-    </header>
+  <main class="max-w-5xl mx-auto px-6 py-8 space-y-8">
 
-    <div class="bg-white rounded-2xl border border-gray-200 p-6">
-      <div class="flex items-center justify-between">
+    <!-- ══ MODE AUTH ══ -->
+    <section>
+      <h2 class="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-3">Mode d'authentification</h2>
+      <div class="bg-white rounded-2xl border <%= mode==='secure' ? 'border-emerald-300' : 'border-red-300' %> p-6 flex items-center justify-between gap-4 shadow-sm">
         <div>
-          <p class="text-xs uppercase tracking-wide text-gray-500">Current mode</p>
-          <p class="mt-1 text-xl font-semibold <%= mode==='secure'?'text-emerald-700':'text-rose-700' %>"><%= mode.toUpperCase() %></p>
+          <p class="text-xs text-gray-400 mb-1">Mode actuel</p>
+          <p class="text-2xl font-extrabold <%= mode==='secure' ? 'text-emerald-600' : 'text-red-500' %>">
+            <%= mode === 'secure' ? '🔒 SÉCURISÉ' : '⚠️  VULNÉRABLE' %>
+          </p>
+          <p class="text-xs text-gray-400 mt-1 font-mono">
+            <% if (mode==='secure') { %>crypto.randomBytes(32) · DB sessions · HttpOnly cookie<% } else { %>base64(userId:timestamp) · prévisible · pas de stockage<% } %>
+          </p>
         </div>
-        <span class="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full <%= mode==='secure'?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700' %>">
-          <span class="h-1.5 w-1.5 rounded-full <%= mode==='secure'?'bg-emerald-500':'bg-rose-500' %>"></span>
-          <%= mode==='secure' ? 'Random 256-bit tokens' : 'Predictable base64 tokens' %>
-        </span>
+        <form method="post" action="/admin/mode">
+          <button class="<%= mode==='secure' ? 'bg-red-100 hover:bg-red-200 text-red-700 border border-red-300' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-300' %> font-semibold px-5 py-2 rounded-full text-sm transition">
+            Passer en mode <%= mode==='secure' ? 'Vulnérable ⚠️' : 'Sécurisé 🔒' %>
+          </button>
+        </form>
       </div>
-      <form method="post" action="/admin/mode" class="mt-6">
-        <button class="rounded-full bg-black hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2 transition">
-          Switch to <%= mode==='secure' ? 'Vulnerable' : 'Secure' %> mode
-        </button>
-      </form>
-    </div>
+    </section>
 
-    <div class="grid sm:grid-cols-2 gap-3">
-      <a href="/debug/token" class="bg-white rounded-2xl border border-gray-200 p-4 hover:border-gray-300 transition">
-        <p class="text-sm font-semibold">/debug/token</p>
-        <p class="text-xs text-gray-500 mt-1">Inspect current session token</p>
-      </a>
-      <a href="/attack/simulate?user_id=1" class="bg-white rounded-2xl border border-gray-200 p-4 hover:border-gray-300 transition">
-        <p class="text-sm font-semibold">/attack/simulate</p>
-        <p class="text-xs text-gray-500 mt-1">Run brute-force demo</p>
-      </a>
-    </div>
+    <!-- ══ GESTION UTILISATEURS ══ -->
+    <section>
+      <h2 class="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-3">Utilisateurs (<%= users.length %>)</h2>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">ID</th>
+              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Utilisateur</th>
+              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Rôle</th>
+              <th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Posts</th>
+              <th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <% users.forEach(u => { %>
+              <tr class="hover:bg-gray-50 transition">
+                <td class="px-5 py-3 text-gray-400 font-mono text-xs">#<%= u.id %></td>
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-2">
+                    <div class="h-8 w-8 rounded-full avatar-grad grid place-items-center text-white text-xs font-bold">
+                      <%= u.username.charAt(0).toUpperCase() %>
+                    </div>
+                    <span class="font-medium text-gray-800">@<%= u.username %></span>
+                  </div>
+                </td>
+                <td class="px-5 py-3">
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full <%= u.is_admin ? 'badge-admin' : 'badge-user' %>">
+                    <%= u.is_admin ? '👑 Admin' : '👤 Utilisateur' %>
+                  </span>
+                </td>
+                <td class="px-5 py-3 text-gray-500 font-mono text-xs"><%= u.post_count %></td>
+                <td class="px-5 py-3 text-right">
+                  <% if (!u.is_admin) { %>
+                    <form method="post" action="/admin/users/<%= u.id %>/delete" class="inline" onsubmit="return confirm('Supprimer @<%= u.username %> ?')">
+                      <button class="text-xs text-red-500 hover:text-red-700 font-medium px-3 py-1 rounded-lg hover:bg-red-50 transition">Supprimer</button>
+                    </form>
+                  <% } else { %>
+                    <span class="text-xs text-gray-300">—</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══ STATISTIQUES ══ -->
+    <section>
+      <h2 class="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-3">Statistiques rapides</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 text-center shadow-sm">
+          <p class="text-3xl font-extrabold text-brand-700"><%= stats.users %></p>
+          <p class="text-xs text-gray-400 mt-1">Utilisateurs</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 text-center shadow-sm">
+          <p class="text-3xl font-extrabold text-brand-700"><%= stats.posts %></p>
+          <p class="text-xs text-gray-400 mt-1">Posts</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 text-center shadow-sm">
+          <p class="text-3xl font-extrabold text-brand-700"><%= stats.likes %></p>
+          <p class="text-xs text-gray-400 mt-1">Likes</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 text-center shadow-sm">
+          <p class="text-3xl font-extrabold text-brand-700"><%= stats.messages %></p>
+          <p class="text-xs text-gray-400 mt-1">Messages</p>
+        </div>
+      </div>
+    </section>
+
   </main>
 </body>
 </html>
