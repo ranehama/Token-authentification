@@ -1,7 +1,8 @@
 // Global authentication MODE state.
+// On the `secure` branch the default is "secure".
 // Switch via .env (MODE=vulnerable|secure) or via /admin toggle button.
 const state = {
-  MODE: (process.env.MODE || "vulnerable").toLowerCase() === "secure" ? "secure" : "vulnerable",
+  MODE: (process.env.MODE || "secure").toLowerCase() === "secure" ? "secure" : "vulnerable",
 };
 
 function getMode() {
