@@ -64,12 +64,39 @@ async function requireAdmin(req, res, next) {
   next();
 }
 
-router.get("/admin", auth.requireAuth, requireAdmin, (req, res) =>
-  res.render("admin", { mode: getMode(), user: req.user })
-);
+router.get("/admin", auth.requireAuth, requireAdmin, async (req, res) => {
+  const db = getPool();
+  const [users] = await db.query(
+    `SELECT u.id, u.username, u.is_admin,
+            COUNT(p.id) AS post_count
+     FROM users u
+     LEFT JOIN posts p ON p.user_id = u.id
+     GROUP BY u.id ORDER BY u.id ASC`
+  );
+  const [[stats]] = await db.query(
+    `SELECT
+       (SELECT COUNT(*) FROM users) AS users,
+       (SELECT COUNT(*) FROM posts) AS posts,
+       (SELECT COUNT(*) FROM likes) AS likes,
+       (SELECT COUNT(*) FROM messages) AS messages`
+  );
+  res.render("admin", { mode: getMode(), user: req.user, users, stats });
+});
+
 router.post("/admin/mode", auth.requireAuth, requireAdmin, (req, res) => {
   const next = getMode() === "secure" ? "vulnerable" : "secure";
   setMode(next);
+  res.redirect("/admin");
+});
+
+router.post("/admin/users/:id/delete", auth.requireAuth, requireAdmin, async (req, res) => {
+  const userId = parseInt(req.params.id, 10);
+  if (userId === req.user.id) return res.redirect("/admin"); // can't delete yourself
+  const db = getPool();
+  const [[target]] = await db.query("SELECT is_admin FROM users WHERE id = ?", [userId]);
+  if (target && !target.is_admin) {
+    await db.query("DELETE FROM users WHERE id = ?", [userId]);
+  }
   res.redirect("/admin");
 });
 
