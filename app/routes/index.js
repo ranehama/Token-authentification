@@ -54,6 +54,7 @@ router.post("/posts/:id/comment", auth.requireAuth, social.addComment);
 router.post("/stories", auth.requireAuth, upload.single("media"), social.createStory);
 
 router.post("/friends", auth.requireAuth, social.addFriend);
+router.post("/follow", auth.requireAuth, social.toggleFollow);
 router.post("/messages", auth.requireAuth, social.sendMessage);
 
 // Admin-only middleware
