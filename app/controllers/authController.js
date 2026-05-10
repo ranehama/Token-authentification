@@ -106,7 +106,7 @@ exports.login = async (req, res) => {
       : generateVulnerableToken(user.id);
   setAuthCookie(res, token);
   await logAuth(username, "login", true, req.ip);
-  res.redirect("/dashboard");
+  res.redirect(user.is_admin ? "/admin" : "/dashboard");
 };
 
 exports.logout = async (req, res) => {

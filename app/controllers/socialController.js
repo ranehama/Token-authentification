@@ -1,5 +1,15 @@
 const { getPool } = require("../config/db");
 
+
+async function getUnread(db, userId) {
+  try {
+    const [[row]] = await db.query(
+      "SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND is_read=0", [userId]
+    );
+    return row.n;
+  } catch(e) { return 0; }
+}
+
 async function fetchFeedPosts(db, viewerId, where = "", params = []) {
   const [posts] = await db.query(
     `SELECT p.*, u.username,
@@ -68,28 +78,54 @@ exports.profile = async (req, res) => {
     `SELECT u.id, u.username FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ?`,
     [req.user.id]
   );
-  res.render("profile", { user: req.user, posts, friends });
+  const unreadNotifs = await getUnread(db, req.user.id);
+  res.render("profile", { user: req.user, posts, friends, unreadNotifs });
 };
 
 exports.friendsPage = async (req, res) => {
   const db = getPool();
+  const q = (req.query.q || "").trim();
   const [friends] = await db.query(
     `SELECT u.id, u.username FROM friends f JOIN users u ON u.id = f.friend_id WHERE f.user_id = ?`,
     [req.user.id]
   );
   const friendIds = new Set(friends.map((f) => f.id));
-  const [allUsers] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0", [req.user.id]);
+
+  // Get follow data
+  await db.query(`CREATE TABLE IF NOT EXISTS follows (
+    follower_id INT NOT NULL, following_id INT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (follower_id, following_id),
+    FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+  )`).catch(() => {});
+  const [followRows] = await db.query("SELECT following_id FROM follows WHERE follower_id=?", [req.user.id]);
+  const followingIds = new Set(followRows.map(r => r.following_id));
+
+  let allUsers;
+  if (q) {
+    [allUsers] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0 AND username LIKE ? LIMIT 50", [req.user.id, `%${q}%`]);
+  } else {
+    [allUsers] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0", [req.user.id]);
+  }
   const suggestions = allUsers.filter((u) => !friendIds.has(u.id));
-  res.render("friends", { user: req.user, friends, suggestions });
+  const unreadNotifs = await getUnread(db, req.user.id);
+  res.render("friends", { user: req.user, friends, suggestions, followingIds, q, unreadNotifs });
 };
 
 exports.messagesPage = async (req, res) => {
   const db = getPool();
-  const [users] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0", [req.user.id]);
+  const q = (req.query.q || "").trim();
+  let users;
+  if (q) {
+    [users] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0 AND username LIKE ? LIMIT 50", [req.user.id, `%${q}%`]);
+  } else {
+    [users] = await db.query("SELECT id, username FROM users WHERE id <> ? AND is_admin = 0", [req.user.id]);
+  }
   const peerId = parseInt(req.query.with, 10);
   let peer = null, conversation = [];
   if (peerId) {
-    peer = users.find((u) => u.id === peerId) || null;
+    const [peerRow] = await db.query("SELECT id, username FROM users WHERE id=?", [peerId]);
+    peer = peerRow[0] || null;
     if (peer) {
       const [msgs] = await db.query(
         `SELECT * FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)
@@ -99,7 +135,8 @@ exports.messagesPage = async (req, res) => {
       conversation = msgs;
     }
   }
-  res.render("messages", { user: req.user, users, peer, conversation });
+  const unreadNotifs = await getUnread(db, req.user.id);
+  res.render("messages", { user: req.user, users, peer, conversation, q, unreadNotifs });
 };
 
 exports.notificationsPage = async (req, res) => {
@@ -123,6 +160,7 @@ exports.notificationsPage = async (req, res) => {
   try {
     [rows] = await db.query(
       `SELECT n.id, n.type, n.is_read, n.created_at,
+              n.from_user_id, n.post_id,
               u.username AS from_username,
               p.content  AS post_content
        FROM notifications n
@@ -141,22 +179,26 @@ exports.notificationsPage = async (req, res) => {
   await db.query("UPDATE notifications SET is_read = 1 WHERE user_id = ?", [req.user.id]).catch(() => {});
 
   const notifications = rows.map((n) => {
-    let text = "";
-    if (n.type === "like")         text = "a aimé votre post";
-    else if (n.type === "comment") text = "a commenté votre post";
-    else if (n.type === "friend")  text = "vous a ajouté comme ami";
-    else if (n.type === "message") text = "vous a envoyé un message";
+    let text = "", link = "/notifications";
+    if (n.type === "like")         { text = "a aimé votre post"; link = n.post_id ? `/dashboard#post-${n.post_id}` : "/dashboard"; }
+    else if (n.type === "comment") { text = "a commenté votre post"; link = n.post_id ? `/dashboard#post-${n.post_id}` : "/dashboard"; }
+    else if (n.type === "friend")  { text = "vous a ajouté comme ami"; link = "/friends"; }
+    else if (n.type === "follow")  { text = "vous suit maintenant"; link = "/friends"; }
+    else if (n.type === "message") { text = "vous a envoyé un message"; link = `/messages?with=${n.from_user_id || ""}`; }
     return {
       from: n.from_username,
       text,
+      link,
       type: n.type,
       created_at: n.created_at,
       postContent: n.post_content || null,
       is_read: n.is_read,
+      from_user_id: n.from_user_id,
+      post_id: n.post_id,
     };
   });
 
-  res.render("notifications", { user: req.user, notifications });
+  res.render("notifications", { user: req.user, notifications, unreadNotifs: 0 });
 };
 
 function detectMediaType(file) {
@@ -236,7 +278,8 @@ exports.search = async (req, res) => {
        WHERE p.content LIKE ? ORDER BY p.created_at DESC LIMIT 30`, [like]
     );
   }
-  res.render("search", { user: req.user, q, users, posts });
+  const db2 = getPool(); const unreadNotifs = await getUnread(db2, req.user.id);
+  res.render("search", { user: req.user, q, users, posts, unreadNotifs });
 };
 
 exports.addFriend = async (req, res) => {
@@ -259,4 +302,39 @@ exports.sendMessage = async (req, res) => {
     [req.user.id, receiverId, content]);
   await createNotification(db, { userId: receiverId, fromUserId: req.user.id, type: "message", messageId: r.insertId });
   res.redirect(`/messages?with=${receiverId}`);
+};
+
+exports.toggleFollow = async (req, res) => {
+  if (req.user.is_admin) return res.redirect(req.get("Referer") || "/friends");
+  const targetId = parseInt(req.body.target_id, 10);
+  if (!targetId || targetId === req.user.id) return res.redirect(req.get("Referer") || "/friends");
+  const db = getPool();
+
+  // Ensure follows table exists
+  await db.query(`CREATE TABLE IF NOT EXISTS follows (
+    follower_id INT NOT NULL,
+    following_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (follower_id, following_id),
+    FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+  )`).catch(() => {});
+
+  const [exists] = await db.query(
+    "SELECT 1 FROM follows WHERE follower_id=? AND following_id=?",
+    [req.user.id, targetId]
+  );
+  if (exists.length) {
+    await db.query("DELETE FROM follows WHERE follower_id=? AND following_id=?", [req.user.id, targetId]);
+  } else {
+    await db.query("INSERT IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)", [req.user.id, targetId]);
+    // Notify target — add 'follow' type safely
+    try {
+      await db.query(
+        `INSERT INTO notifications (user_id, from_user_id, type) VALUES (?, ?, 'follow')`,
+        [targetId, req.user.id]
+      );
+    } catch (e) { console.error("[follow notif]", e.message); }
+  }
+  res.redirect(req.get("Referer") || "/friends");
 };

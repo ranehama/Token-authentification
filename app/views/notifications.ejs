@@ -26,7 +26,7 @@
           </div>
         <% } %>
         <% notifications.forEach(n => { %>
-          <div class="p-4 flex items-start gap-3 hover:bg-brand-50/50 transition">
+          <a href="<%= n.link || '/notifications' %>" class="p-4 flex items-start gap-3 hover:bg-brand-50/60 transition rounded-xl cursor-pointer block">
             <!-- Avatar -->
             <div class="h-11 w-11 rounded-full avatar-grad grid place-items-center text-white font-bold text-base flex-shrink-0">
               <%= n.from.charAt(0).toUpperCase() %>
@@ -47,6 +47,8 @@
                   <% } %>
                 <% } else if (n.type === 'friend') { %>
                   <span class="text-brand-700"> vous a ajouté comme ami</span>
+                <% } else if (n.type === 'follow') { %>
+                  <span class="text-brand-700"> vous suit maintenant</span>
                 <% } else if (n.type === 'message') { %>
                   <span class="text-brand-700"> vous a envoyé un message</span>
                 <% } %>
@@ -61,11 +63,13 @@
                 <span class="text-lg">💬</span>
               <% } else if (n.type === 'friend') { %>
                 <span class="text-lg">🤝</span>
+              <% } else if (n.type === 'follow') { %>
+                <span class="text-lg">👤</span>
               <% } else if (n.type === 'message') { %>
                 <span class="text-lg">✉️</span>
               <% } %>
             </div>
-          </div>
+          </a>
         <% }) %>
       </div>
 
