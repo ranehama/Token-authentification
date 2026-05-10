@@ -21,7 +21,10 @@
       </div>
       <div class="flex items-center gap-4">
         <span class="text-xs text-gray-500">connecté : <strong>@<%= user.username %></strong></span>
-        <a href="/dashboard" class="text-xs text-brand-600 hover:text-brand-800 font-medium">← Retour au site</a>
+        <a href="/logout" class="text-xs font-semibold text-red-500 hover:text-red-700 flex items-center gap-1">
+          <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          Déconnexion
+        </a>
       </div>
     </div>
   </nav>
