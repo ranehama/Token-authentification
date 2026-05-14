@@ -63,3 +63,11 @@ Toutes les données utilisées dans les démonstrations sont fictives.
 ---
 
 *"La connaissance des vulnérabilités est le premier pas vers leur correction."*
+
+---
+
+## Version 2 — Stockage DB avec token prévisible
+
+Cette version (`v2`) ajoute le stockage du token vulnérable en base de données (`vulnerable_sessions`). Elle démontre qu'**un token stocké en DB n'est pas suffisant** si le token reste prévisible. Un attaquant peut calculer le token exact (`base64(userId:timestamp)`) et il sera présent en DB car le serveur vient de le générer à la connexion.
+
+> **Leçon** : Ce n'est pas le stockage qui sécurise — c'est l'imprévisibilité du token.
