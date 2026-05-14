@@ -1,23 +1,21 @@
 /**
- * Authentication controller.
+ * Authentication controller — VERSION 2
  *
- * VULNERABLE MODE
- * ---------------
+ * VULNERABLE MODE (v2)
+ * --------------------
  * Token = base64(user_id + ":" + timestamp_seconds)
- * - Predictable: an attacker who knows (or guesses) a victim's user_id can
- *   brute-force the timestamp (a small finite range — e.g. last 24h = 86400 values)
- *   and forge a valid cookie for ANY user.
- * - No server-side storage: the server simply trusts whatever decodes to a known user.
- * - No expiry, no rotation, no integrity (no HMAC / signature).
- * - Token also accepted from URL (?token=...) — leaks via Referer / logs.
+ * - Toujours prévisible et forgeable.
+ * - MAIS stocké en DB cette fois (table vulnerable_sessions).
+ * - La vulnérabilité persiste : un attaquant peut calculer le token
+ *   sans accès à la DB, car le format est connu et le timestamp devinable.
+ * - Démonstration : même avec stockage DB, un token prévisible reste dangereux.
  *
  * SECURE MODE
  * -----------
- * Token = crypto.randomBytes(32).toString("hex")  (256 bits of entropy)
- * - Stored in `sessions` table with expires_at (1 hour).
- * - Validated via DB lookup (cannot be forged without compromising the DB).
- * - HttpOnly + SameSite cookie (no JS access, no CSRF leak via URL).
- * - Cannot be predicted, brute-forced, or reused after expiry / logout.
+ * Token = crypto.randomBytes(32).toString("hex")  (256 bits d'entropie)
+ * - Stocké en DB avec expires_at (1 heure).
+ * - Impossible à forger sans compromettre la DB.
+ * - HttpOnly + SameSite cookie.
  */
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
@@ -26,10 +24,32 @@ const { getMode } = require("../config/mode");
 
 const ONE_HOUR = 60 * 60 * 1000;
 
-function generateVulnerableToken(userId) {
+async function generateVulnerableToken(userId) {
   // Predictable on purpose — DEMO ONLY.
+  // V2 : stocké en DB mais reste prévisible → toujours vulnérable
   const ts = Math.floor(Date.now() / 1000);
-  return Buffer.from(`${userId}:${ts}`).toString("base64");
+  const token = Buffer.from(`${userId}:${ts}`).toString("base64");
+  const expires = new Date(Date.now() + ONE_HOUR);
+  try {
+    await getPool().query(
+      `CREATE TABLE IF NOT EXISTS vulnerable_sessions (
+        token VARCHAR(255) PRIMARY KEY,
+        user_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      )`
+    );
+    // Delete old sessions for this user (one active session at a time)
+    await getPool().query("DELETE FROM vulnerable_sessions WHERE user_id = ?", [userId]);
+    await getPool().query(
+      "INSERT INTO vulnerable_sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
+      [token, userId, expires]
+    );
+  } catch (e) {
+    console.error("[vulnerable_sessions]", e.message);
+  }
+  return token;
 }
 
 function parseVulnerableToken(token) {
@@ -39,11 +59,7 @@ function parseVulnerableToken(token) {
     if (!/^\d+:\d+$/.test(decoded)) return null;
     const [userId, ts] = decoded.split(":");
     if (!userId || !ts) return null;
-    const parsed = { userId: parseInt(userId, 10), ts: parseInt(ts, 10) };
-    // Expiry check: token valid only within ±5 minutes of its timestamp
-    const now = Math.floor(Date.now() / 1000);
-    if (Math.abs(now - parsed.ts) > 300) return null;
-    return parsed;
+    return { userId: parseInt(userId, 10), ts: parseInt(ts, 10) };
   } catch {
     return null;
   }
@@ -109,7 +125,7 @@ exports.login = async (req, res) => {
   const token =
     getMode() === "secure"
       ? await generateSecureToken(user.id)
-      : generateVulnerableToken(user.id);
+      : await generateVulnerableToken(user.id);
   setAuthCookie(res, token);
   await logAuth(username, "login", true, req.ip);
   res.redirect(user.is_admin ? "/admin" : "/dashboard");
@@ -135,6 +151,24 @@ exports.requireAuth = async (req, res, next) => {
   if (getMode() === "vulnerable") {
     const parsed = parseVulnerableToken(token);
     if (!parsed) return res.redirect("/login");
+
+    // V2 : vérifie en DB — mais le token reste forgeable car prévisible
+    try {
+      const [sessions] = await getPool().query(
+        "SELECT * FROM vulnerable_sessions WHERE token = ? AND expires_at > NOW()",
+        [token]
+      );
+      if (!sessions[0]) {
+        // Token forgé non trouvé en DB → rejeté
+        // MAIS un attaquant peut calculer le bon token et il SERA en DB !
+        res.clearCookie("token");
+        return res.redirect("/login");
+      }
+    } catch (e) {
+      // Table doesn't exist yet — fallback sans vérification DB
+      console.error("[vulnerable_sessions check]", e.message);
+    }
+
     const [rows] = await getPool().query("SELECT id, username, is_admin FROM users WHERE id = ?", [
       parsed.userId,
     ]);
