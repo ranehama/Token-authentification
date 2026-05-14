@@ -34,10 +34,16 @@ function generateVulnerableToken(userId) {
 
 function parseVulnerableToken(token) {
   try {
+    // Must be valid base64 that decodes to exactly "digits:digits"
     const decoded = Buffer.from(token, "base64").toString("utf8");
+    if (!/^\d+:\d+$/.test(decoded)) return null;
     const [userId, ts] = decoded.split(":");
     if (!userId || !ts) return null;
-    return { userId: parseInt(userId, 10), ts: parseInt(ts, 10) };
+    const parsed = { userId: parseInt(userId, 10), ts: parseInt(ts, 10) };
+    // Expiry check: token valid only within ±5 minutes of its timestamp
+    const now = Math.floor(Date.now() / 1000);
+    if (Math.abs(now - parsed.ts) > 300) return null;
+    return parsed;
   } catch {
     return null;
   }
